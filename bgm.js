@@ -103,6 +103,7 @@ input{width:80px;accent-color:#c2452a}
         box.onkeydown = null;
         box.removeAttribute('tabindex');
         control();
+        dispatchEvent(new Event('bgm-closed'));
       };
       box.querySelector('.yes').onclick = () => choose(true);
       box.querySelector('.no').onclick = () => choose(false);
