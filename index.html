@@ -218,7 +218,7 @@ a.ln:hover{color:var(--paper);text-decoration-color:var(--seal-hi)}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
 .chips{display:none}
 /* 모바일 전용 요소: PC에서는 그리지 않는다 (지도 감싸개는 PC에서 상자를 만들지 않음) */
-.mtab,.mgo,.nav-cur,.ftabs,.mhint,.monly,.mdet,.msheet{display:none}
+.chpn,.mtab,.mgo,.nav-cur,.ftabs,.mhint,.monly,.mdet,.msheet{display:none}
 .mapclip{display:contents}
 
 @media (max-width:1500px){
@@ -299,15 +299,25 @@ a.ln:hover{color:var(--paper);text-decoration-color:var(--seal-hi)}
 }
 /* 모바일 틀 2 (Neon 협의): 무협 입문은 장 목차 한 줄 탭 + 한 장씩. 메뉴·인물 카드 규칙은 아래 시안 B 블록으로 옮겼다 */
 @media (max-width:760px){
-  .chlist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;border-right:0;padding:0 0 12px;margin:0 calc(var(--pad) * -1) 16px;padding-inline:var(--pad);position:sticky;top:var(--nav);z-index:5;background:var(--ink)}
+  .chlist{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;border-right:0;padding:0 0 12px;margin:0 calc(var(--pad) * -1) 16px;padding-inline:var(--pad);position:sticky;top:var(--nav);z-index:5;background:var(--ink)}
   .chlist::-webkit-scrollbar{display:none}
-  .chlist button{justify-content:center;align-items:center;flex-direction:column;gap:4px;min-height:52px;padding:8px 2px;text-align:center;word-break:keep-all;border:1px solid var(--line-2);border-radius:2px}
+  .chlist button{flex:none;white-space:nowrap;min-height:40px;padding:8px 12px;border:1px solid var(--line-2);border-radius:2px}
   .chlist button[aria-pressed="true"]{border-color:var(--seal)}
   .chlist button br,.chlist button small{display:none}
   .chlist ol,.chlist li{display:contents}.chlist .grp{display:none}
   .chlist button{width:auto;gap:8px;border-left:1px solid var(--line-2)}
   .chap[hidden]{display:none}
   .chap+.chap{margin-top:0}
+  .chpn{display:flex;align-items:center;justify-content:space-between;margin:-8px 0 12px;font:400 13px/1 var(--sans);color:var(--mute)}
+  .chpn button{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line-2);border-radius:2px}
+  .chpn button:disabled{opacity:.3}
+  #chaps{touch-action:pan-y}
+  .chap.from-r{animation:chR .32s var(--ease)}
+  .chap.from-l{animation:chL .32s var(--ease)}
+  #chaps.nudge{animation:chNudge 1s var(--ease)}
+  @keyframes chR{from{opacity:0;transform:translateX(48px)}}
+  @keyframes chL{from{opacity:0;transform:translateX(-48px)}}
+  @keyframes chNudge{35%{transform:translateX(-28px)}}
   .chlist button:focus-visible{outline-offset:-3px}
 }
 /* 모바일 시안 B: 하단 인장 탭 고정 + 구역별 짧은 화면. 760px 이하에서만 */
@@ -428,6 +438,7 @@ a.ln:hover{color:var(--paper);text-decoration-color:var(--seal-hi)}
 @keyframes mup{from{opacity:0;transform:translateY(32px)}}
 @keyframes mfade{from{opacity:0}}
 @media (max-width:760px) and (prefers-reduced-motion:reduce){
+  .chap.from-r,.chap.from-l,#chaps.nudge{animation:none}
   .msheet,.mdet{animation:none}
   .mtab .s,.ftabs button,.mgo{transition:none}
 }
@@ -547,6 +558,7 @@ a.ln:hover{color:var(--paper);text-decoration-color:var(--seal-hi)}
   <div class="head"><span class="seal" aria-hidden="true">武</span><h2 id="h-book">무협 입문</h2></div>
   <div class="mbook">
     <nav class="chlist" id="chlist" aria-label="무협 입문 목차"></nav>
+    <div class="chpn"><button type="button" id="chPrev" aria-label="이전 장"><svg class="ico" aria-hidden="true"><use href="#i-left"/></svg></button><span id="chPos">1 / 8</span><button type="button" id="chNext" aria-label="다음 장"><svg class="ico" aria-hidden="true"><use href="#i-right"/></svg></button></div>
     <div id="chaps" aria-live="polite"></div>
   </div>
 </section>
@@ -693,9 +705,27 @@ function chHTML(c,k){
 $('chaps').innerHTML=CH.map(chHTML).join('');
 $('chlist').innerHTML=[['무공 체계',0,6],['강호 풍속',6,8]].map(([g,a,b])=>`<p class="grp">${g}</p><ol>${CH.slice(a,b).map((c,j)=>`<li><button data-ch="${a+j}" aria-controls="ch${a+j+1}" aria-pressed="${a+j===0}"><span class="k">${HAN[a+j]}</span><span class="t">${c.t}</span></button></li>`).join('')}</ol>`).join('');
 function openCh(k){
+  if(k<0||k>=CH.length) return;
+  const from=k>curCh?'from-r':'from-l'; curCh=k;
   $('chlist').querySelectorAll('[data-ch]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.ch===k));
-  document.querySelectorAll('.chap').forEach((a,i)=>{if(a.hidden!==(i!==k)){a.hidden=i!==k;a.classList.toggle('fadein',i===k);}});
+  document.querySelectorAll('.chap').forEach((a,i)=>{if(a.hidden!==(i!==k)){a.hidden=i!==k;a.classList.remove('fadein','from-l','from-r');if(i===k) a.classList.add(mobile()?from:'fadein');}});
+  const list=$('chlist'), tab=list.querySelector(`[data-ch="${k}"]`);
+  if(list.scrollWidth>list.clientWidth) list.scrollTo({left:tab.offsetLeft-list.offsetLeft-(list.clientWidth-tab.offsetWidth)/2,behavior:reduce?'auto':'smooth'});
+  $('chPos').textContent=`${k+1} / ${CH.length}`; $('chPrev').disabled=!k; $('chNext').disabled=k===CH.length-1;
+  if(mobile()&&$('chaps').getBoundingClientRect().top<0) list.scrollIntoView({block:'start'});
 }
+let curCh=0, chX=null, chY=0;
+$('chPrev').disabled=true;
+$('chPrev').addEventListener('click',()=>openCh(curCh-1));
+$('chNext').addEventListener('click',()=>openCh(curCh+1));
+$('chaps').addEventListener('touchstart',e=>{chX=e.touches[0].clientX;chY=e.touches[0].clientY;},{passive:true});
+$('chaps').addEventListener('touchend',e=>{
+  if(chX===null||!mobile()) return;
+  const dx=e.changedTouches[0].clientX-chX, dy=e.changedTouches[0].clientY-chY; chX=null;
+  if(Math.abs(dx)>48&&Math.abs(dx)>Math.abs(dy)*1.5) openCh(curCh+(dx<0?1:-1));
+},{passive:true});
+// 처음 보일 때 한 번 살짝 밀려 옆으로 넘길 수 있음을 알린다
+if(mobile()&&!reduce){const io=new IntersectionObserver(es=>{if(!es[0].isIntersecting) return;io.disconnect();setTimeout(()=>$('chaps').classList.add('nudge'),400);},{threshold:.2});io.observe($('chaps'));}
 $('chlist').addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(b) openCh(+b.dataset.ch);});
 function realm(r){
   document.querySelectorAll('.stair [data-realm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.realm===r));
